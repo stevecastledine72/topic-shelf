@@ -1,0 +1,21 @@
+name: Bug
+description: Something doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes: {value: "This page is public. Please leave out anything private. For a security problem, use Report a vulnerability on the Security tab instead."}
+  - type: textarea
+    id: happened
+    attributes: {label: "What happened?"}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: "What did you expect?"}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: "How can we make it happen again?", placeholder: "1. Open the page\n2. ..."}
+    validations: {required: true}
+  - type: input
+    id: device
+    attributes: {label: "Which browser and device?"}

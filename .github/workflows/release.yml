@@ -1,0 +1,60 @@
+# Merging a change to the site releases it. If the live checks fail, the last good version goes back.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+permissions:
+  contents: read
+concurrency: {group: release, cancel-in-progress: false}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, pages: write, id-token: write}
+    environment: {name: github-pages, url: "${{ steps.deploy.outputs.page_url }}"}
+    outputs: {url: "${{ steps.deploy.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "${{ github.sha }}" > site/version.txt
+      - uses: actions/upload-pages-artifact@v5
+        with: {path: site}
+      - id: deploy
+        uses: actions/deploy-pages@v5
+  live-checks:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14"}
+      - name: Wait until this version is the one being served
+        env: {URL: "${{ needs.release.outputs.url }}"}
+        run: |
+          for i in $(seq 30); do
+            [ "$(curl -fsS "${URL}version.txt?$i" || true)" = "$GITHUB_SHA" ] && exit 0
+            sleep 10
+          done
+          echo "::error::The new version did not appear within 5 minutes"; exit 1
+      - run: pip install -r tests/requirements.txt && playwright install --with-deps chromium
+      - env: {BASE_URL: "${{ needs.release.outputs.url }}"}
+        run: pytest -q tests/site
+      - name: Mark this as the last good version
+        run: git tag -f live-good && git push -f origin live-good
+  go-back:
+    needs: [release, live-checks]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions: {contents: read, pages: write, id-token: write, issues: write}
+    environment: github-pages
+    steps:
+      - name: Open a bug ticket
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}
+        run: gh issue create -R "$GITHUB_REPOSITORY" -l bug -t "Release failed its live checks" -b "Commit $GITHUB_SHA failed after release. The last good version is being put back, if there is one. Details - $RUN"
+      - uses: actions/checkout@v7
+        with: {ref: live-good}
+      - run: git rev-parse HEAD > site/version.txt
+      - uses: actions/upload-pages-artifact@v5
+        with: {path: site, name: last-good}
+      - uses: actions/deploy-pages@v5
+        with: {artifact_name: last-good}

@@ -1,0 +1,17 @@
+name: Feature
+description: Something new the product should do.
+labels: [feature]
+body:
+  - type: markdown
+    attributes: {value: "This page is public. Please leave out anything private."}
+  - type: textarea
+    id: want
+    attributes: {label: "What should it do?", description: Describe what you would see, not how to build it.}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: "Why does it matter?", description: "Who needs it, and what do they do today?"}
+    validations: {required: true}
+  - type: textarea
+    id: checks
+    attributes: {label: "How would you know it works?"}
