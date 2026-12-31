@@ -1,6 +1,6 @@
 # Save a link and note under a topic, and see the list
 
-**Status:** Draft, waiting for approval
+**Status:** Approved by Steve, 31 December 2026
 **Ticket:** #1
 **Last changed:** 31 December 2026
 
@@ -60,4 +60,4 @@ People who are learning a subject send themselves links, then forget both the li
 
 ## Approval
 
-Not yet approved.
+Approved by Steve in chat on 31 December 2026.
