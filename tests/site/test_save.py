@@ -62,6 +62,13 @@ def test_c6_spelling_a_topic_differently_does_not_make_a_second_one(shelf):
     expect(entries(shelf)).to_have_count(2)
 
 
+@pytest.mark.parametrize("first, second", [("Data AI", "data  ai"), ("Caf\u00e9", "Cafe\u0301")])
+def test_c6_topics_that_look_the_same_are_the_same(shelf, first, second):
+    save(shelf, "https://example.com/one", first)
+    save(shelf, "https://example.com/two", second)
+    expect(topics(shelf)).to_have_count(1)
+
+
 def test_c7_the_page_says_where_notes_are_kept_and_what_deletes_them(shelf):
     expect(shelf.get_by_text("only in this browser")).to_be_visible()
     expect(shelf.get_by_text("Clearing its data deletes them")).to_be_visible()
@@ -88,9 +95,13 @@ def test_c9_nothing_is_cut_off_on_a_phone(shelf):
     assert shelf.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
-def test_c9_an_entry_can_be_saved_with_only_the_keyboard(shelf):
+def test_c9_everything_works_with_only_the_keyboard_on_a_phone(shelf):
+    shelf.set_viewport_size({"width": 360, "height": 740})
+    save(shelf, "https://example.com/other", "Cooking", "Salt early")
+    shelf.reload()
+
     def tab_to(target):
-        for _ in range(12):
+        for _ in range(20):
             if target.evaluate("e => e === document.activeElement"):
                 return
             shelf.keyboard.press("Tab")
@@ -102,6 +113,37 @@ def test_c9_an_entry_can_be_saved_with_only_the_keyboard(shelf):
     tab_to(shelf.get_by_role("button", name="Save"))
     shelf.keyboard.press("Enter")
     expect(entries(shelf).first).to_contain_text("By keyboard")
+    tab_to(entries(shelf).first.get_by_role("link"))
+    cooking = topics(shelf).filter(has_text="Cooking")
+    tab_to(cooking)
+    shelf.keyboard.press("Enter")
+    expect(entries(shelf).first).to_contain_text("Salt early")
+    expect(cooking).to_be_focused()
+
+
+def test_r6_choosing_a_topic_on_a_phone_brings_it_into_view(shelf):
+    shelf.set_viewport_size({"width": 360, "height": 740})
+    save(shelf, topic="Cooking")
+    save(shelf, topic="Data AI")
+    topics(shelf).filter(has_text="Cooking").click()
+    expect(shelf.get_by_role("heading", name="Cooking")).to_be_in_viewport()
+
+
+def test_double_clicking_save_still_says_it_was_saved(shelf):
+    shelf.get_by_label("Link", exact=True).fill("https://example.com/one")
+    shelf.get_by_label("Topic", exact=True).fill("Data AI")
+    shelf.get_by_label("What you learned").fill("Once")
+    shelf.get_by_role("button", name="Save").dblclick()
+    expect(shelf.get_by_text("Saved to Data AI")).to_be_visible()
+    expect(shelf.get_by_text("Add a link.")).to_be_hidden()
+    expect(entries(shelf)).to_have_count(1)
+
+
+def test_saving_works_in_an_older_browser(context):
+    context.add_init_script("delete URL.canParse")
+    page = open_shelf(context)
+    save(page)
+    expect(entries(page)).to_have_count(1)
 
 
 @pytest.mark.parametrize("field, value, message", [
@@ -150,6 +192,15 @@ def test_c11_a_link_already_in_the_topic_is_not_saved_twice(shelf):
     expect(shelf.get_by_label("What you learned")).to_have_value("Second note")
 
 
+def test_c11_the_entry_already_saved_is_brought_into_view(shelf):
+    for n in range(12):
+        save(shelf, f"https://example.com/{n}", note=f"Note {n}")
+    save(shelf, "https://example.com/0", note="Again")
+    match = entries(shelf).filter(has_text="Already saved")
+    expect(match).to_contain_text("Note 0")
+    expect(match).to_be_in_viewport()
+
+
 def test_r4_the_same_link_can_be_in_two_topics(shelf):
     save(shelf, topic="One")
     save(shelf, topic="Two")
@@ -189,6 +240,12 @@ def test_c13_two_tabs_do_not_lose_each_others_entries(shelf, context):
     expect(entries(other)).to_have_count(2)
     topics(shelf).first.click()
     expect(entries(shelf)).to_have_count(2)
+
+
+def test_c14_spaces_and_lines_show_exactly_as_typed(shelf):
+    note = "    if x:\n        y()\n\nDone"
+    save(shelf, note=note)
+    assert entries(shelf).first.locator("p").text_content() == note
 
 
 def test_c14_code_in_a_note_is_shown_and_never_run(shelf):

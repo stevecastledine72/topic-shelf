@@ -7,6 +7,8 @@ const boxes = { url: $('url'), topic: $('topic'), note: $('note') }
 const NOT_SAVED = 'This was not saved. Your browser is blocking storage, or it is full. What you typed is still here.'
 const UNREADABLE = 'Your saved links could not be read, so nothing will be changed. Your browser may be blocking storage.'
 let open = null
+let match = null // the link of an entry the user tried to save twice
+let lastSave = -Infinity
 
 function element(tag, text, properties = {}) {
   return Object.assign(document.createElement(tag), { textContent: text }, properties)
@@ -23,17 +25,26 @@ function draw() {
   const shown = topics.find(t => t.name === open) ?? latest(topics)
   open = shown?.name ?? null
 
+  const focused = $('topics').contains(document.activeElement) ? document.activeElement.value : null
   $('topics').replaceChildren(...topics.map(t => {
-    const button = element('button', '', { type: 'button', onclick: () => { open = t.name; draw() } })
+    const button = element('button', '', { type: 'button', value: t.name, onclick: () => choose(t.name) })
     button.setAttribute('aria-pressed', t === shown)
     button.append(element('span', t.name), element('small', t.entries.length === 1 ? '1 link' : `${t.entries.length} links`))
     return button
   }))
+  if (focused !== null) [...$('topics').children].find(b => b.value === focused)?.focus({ preventScroll: true })
   $('known').replaceChildren(...topics.map(t => element('option', '', { value: t.name })))
   $('shelf').hidden = !shown
   $('welcome').hidden = Boolean(shown || $('problem').textContent)
   $('name').textContent = open ?? ''
   $('entries').replaceChildren(...(shown?.entries ?? []).map(entry))
+}
+
+function choose(name) {
+  open = name
+  match = null
+  draw()
+  $('name').scrollIntoView({ block: 'nearest' })
 }
 
 function latest(topics) {
@@ -43,6 +54,11 @@ function latest(topics) {
 function entry({ url, note, savedAt }) {
   const item = element('li', '')
   const day = new Date(savedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  if (url === match) {
+    item.tabIndex = -1
+    item.id = 'match'
+    item.append(element('strong', 'Already saved'))
+  }
   item.append(
     element('p', note),
     element('a', url, { href: url, target: '_blank', rel: 'noopener noreferrer' }),
@@ -67,6 +83,8 @@ function count() {
 
 form.addEventListener('submit', event => {
   event.preventDefault()
+  // A double-click sends the form twice. The second time it has just been emptied.
+  if (!boxes.url.value && !boxes.note.value && event.timeStamp - lastSave < 600) return
   $('result').textContent = ''
   const typed = { url: boxes.url.value, topic: boxes.topic.value, note: boxes.note.value }
   const wrong = check(typed)
@@ -75,8 +93,13 @@ form.addEventListener('submit', event => {
   try {
     const { topic, duplicate } = add(typed)
     open = topic
+    match = duplicate ? typed.url.trim() : null
     draw()
-    if (duplicate) return explain({ url: `This link is already in ${topic}. It was not saved again.` })
+    if (duplicate) {
+      explain({ url: `This link is already in ${topic}. It was not saved again.` })
+      return $('match').focus()
+    }
+    lastSave = event.timeStamp
     $('result').textContent = `Saved to ${topic}.`
     boxes.url.value = boxes.note.value = ''
     count()

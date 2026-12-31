@@ -48,13 +48,21 @@ jobs:
     permissions: {contents: read, pages: write, id-token: write, issues: write}
     environment: github-pages
     steps:
-      - name: Open a bug ticket
-        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}
-        run: gh issue create -R "$GITHUB_REPOSITORY" -l bug -t "Release failed its live checks" -b "Commit $GITHUB_SHA failed after release. The last good version is being put back, if there is one. Details - $RUN"
       - uses: actions/checkout@v7
-        with: {ref: live-good}
-      - run: git rev-parse HEAD > site/version.txt
+        with: {fetch-depth: 0}
+      - name: Find the last good version, or make a holding page if there has never been one
+        run: |
+          if git checkout -q live-good 2>/dev/null; then
+            git rev-parse HEAD > site/version.txt
+          else
+            rm -rf site && mkdir site
+            echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Topic Shelf</title><h1>Topic Shelf</h1><p>Not available yet. Please try again soon.</p></html>' > site/index.html
+          fi
       - uses: actions/upload-pages-artifact@v5
         with: {path: site, name: last-good}
       - uses: actions/deploy-pages@v5
         with: {artifact_name: last-good}
+      - name: Open a bug ticket
+        if: always()
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}
+        run: gh issue create -R "$GITHUB_REPOSITORY" -l bug -t "Release failed its live checks" -b "Commit $GITHUB_SHA failed after release. Putting back the last good version - ${{ job.status }}. Details - $RUN"

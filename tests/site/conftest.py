@@ -21,6 +21,7 @@ def context(browser):
     """A clean browser with nothing saved in it."""
     context = browser.new_context(timezone_id="Europe/London", locale="en-GB")
     context.set_default_timeout(3000)
+    context.set_default_navigation_timeout(30000)  # the live site can be slow to load
     yield context
     context.close()
 

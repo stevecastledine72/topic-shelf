@@ -12,7 +12,9 @@ export function read() {
   return topics
 }
 
-const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
+// Topics that look the same are the same, whatever their spacing, capitals or accent encoding.
+const plain = name => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
+const same = (a, b) => plain(a) === plain(b)
 
 /** Returns what is wrong with each box, or an empty object. */
 export function check({ url, topic, note }) {
@@ -28,7 +30,11 @@ export function check({ url, topic, note }) {
 }
 
 function isWebAddress(text) {
-  return /^https?:\/\//i.test(text) && URL.canParse(text)
+  try {
+    return /^https?:\/\//i.test(text) && Boolean(new URL(text))
+  } catch {
+    return false
+  }
 }
 
 /** Saves an entry and returns { topic, duplicate }. Throws if the browser won't save. */
@@ -38,7 +44,7 @@ export function add({ url, topic, note }) {
   let home = topics.find(t => same(t.name, topic))
   if (home?.entries.some(e => e.url === url.trim())) return { topic: home.name, duplicate: true }
   if (!home) topics.push(home = { name: topic.trim(), entries: [] })
-  home.entries.unshift({ url: url.trim(), note: note.trim(), savedAt: new Date().toISOString() })
+  home.entries.unshift({ url: url.trim(), note, savedAt: new Date().toISOString() })
   localStorage.setItem(KEY, JSON.stringify({ version: 1, topics }))
   return { topic: home.name, duplicate: false }
 }
