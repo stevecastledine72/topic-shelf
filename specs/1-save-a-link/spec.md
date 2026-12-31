@@ -39,7 +39,7 @@ People who are learning a subject send themselves links, then forget both the li
 
 ## What could go wrong
 
-- **C10:** If something is missing or the link isn't a web address, the page says what to fix beside that box and keeps everything I typed.
+- **C10:** If something is missing, the note is too long, or the link isn't a web address, the page says what to fix beside that box and keeps everything I typed.
 - **C11:** If the link is already in that topic, the page says so, shows the entry I have, and doesn't save it twice.
 - **C12:** If the browser refuses to save, for example because its storage is full or blocked, the page says it was not saved and keeps what I typed.
 - **C13:** If the page is open in two tabs, saving in one doesn't lose what was saved in the other.
