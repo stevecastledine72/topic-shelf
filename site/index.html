@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Save links with a note on what you learned, sorted by topic.">
+<title>Topic Shelf</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Topic Shelf</h1>
+  <p>Your notes are kept only in this browser and sent nowhere. Clearing its data deletes them.</p>
+</header>
+<p id="problem" role="alert"></p>
+<nav id="topics" aria-label="Topics"></nav>
+<main>
+  <form id="form" novalidate autocomplete="off">
+    <h2>Add to your shelf</h2>
+    <label for="url">Link</label>
+    <input id="url" type="url" inputmode="url" aria-describedby="url-wrong" placeholder="https://">
+    <p class="wrong" id="url-wrong"></p>
+    <label for="topic">Topic</label>
+    <input id="topic" list="known" aria-describedby="topic-wrong">
+    <datalist id="known"></datalist>
+    <p class="wrong" id="topic-wrong"></p>
+    <label for="note">What you learned</label>
+    <textarea id="note" rows="5" aria-describedby="note-wrong count"></textarea>
+    <p class="wrong" id="note-wrong"></p>
+    <p id="count"></p>
+    <button type="submit">Save</button>
+    <p id="result" role="status"></p>
+  </form>
+  <section id="shelf" hidden>
+    <h2 id="name"></h2>
+    <ul id="entries" role="list" aria-label="Saved links"></ul>
+  </section>
+  <section id="welcome">
+    <h2>Save your first link</h2>
+    <p>Read something useful? Add its link, choose a topic, and write down the one thing you want to remember. Your topics will line up on the shelf above.</p>
+  </section>
+</main>
+</body>
+</html>
